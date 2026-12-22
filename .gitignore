@@ -1,0 +1,21 @@
+# data and exported weights
+data/
+models/
+
+# build output
+build/
+firmware/build/
+*.o
+compile_commands.json
+.cache/
+
+# ESP-IDF
+managed_components/
+sdkconfig.old
+
+# python
+__pycache__/
+.ipynb_checkpoints/
+
+# direnv
+.direnv/
