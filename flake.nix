@@ -16,10 +16,14 @@
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
 
+      # default opencv has no GUI backend; GTK3 makes imshow work (built from source once).
+      # The Python package is the full C++ library with Python bindings on top, so this one
+      # build serves both `import cv2` and C++ (#include <opencv2/...>, pkg-config opencv4).
+      opencv = pkgs.python312Packages.opencv4.override { enableGtk3 = true; };
+
       python = pkgs.python312.withPackages (ps: [
         ps.numpy
-        # default opencv has no GUI backend; GTK3 makes cv2.imshow work (built from source once)
-        (ps.opencv4.override { enableGtk3 = true; })
+        opencv
         ps.scikit-learn
         ps.matplotlib
         ps.torch # CPU build: nixpkgs only enables CUDA with config.cudaSupport
@@ -35,7 +39,7 @@
     in
     {
       devShells.${system} = {
-        # ML (training, capture, quantization) + C (inference engine)
+        # ML (training, capture, quantization) + C++ (engine, training, OpenCV tools)
         default = pkgs.mkShell {
           packages = [
             python
@@ -43,11 +47,13 @@
             pkgs.ruff
             pkgs.basedpyright
 
-            # gcc comes from mkShell's stdenv; clang is for clangd/clang-format and
-            # cross-checking warnings, it does not replace `cc`
+            # gcc/g++ come from mkShell's stdenv; clang is for clangd/clang-format and
+            # cross-checking warnings, it does not replace `cc`/`c++`
             pkgs.clang
             pkgs.clang-tools
             pkgs.gnumake
+            pkgs.pkg-config # finds OpenCV's compiler/linker flags: pkg-config --cflags --libs opencv4
+            opencv
             pkgs.gdb
             pkgs.valgrind
             pkgs.bear
